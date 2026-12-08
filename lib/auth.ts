@@ -46,8 +46,21 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.id = (user as any).id;
-        token.role = (user as any).role;
       }
+
+      // Refresh the role from PostgreSQL so role changes take effect even
+      // when a browser still has a JWT issued before the role was updated.
+      if (token.id) {
+        const currentUser = await prisma.user.findUnique({
+          where: { id: token.id },
+          select: { role: true },
+        });
+
+        if (currentUser) {
+          token.role = currentUser.role as "USER" | "ADMIN";
+        }
+      }
+
       return token;
     },
     async session({ session, token }) {
