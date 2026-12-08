@@ -30,16 +30,24 @@ export default function RegisterPage() {
       return;
     }
 
-    const signInRes = await signIn("credentials", { email, password, redirect: false });
-    setLoading(false);
+    const signInRes = await signIn("credentials", {
+      email,
+      password,
+      redirect: false,
+    });
 
     if (signInRes?.error) {
+      setLoading(false);
       toast.error("Account created — please log in.");
       router.push("/login");
       return;
     }
 
-    router.push("/dashboard");
+    const sessionRes = await fetch("/api/auth/session", { cache: "no-store" });
+    const session = sessionRes.ok ? await sessionRes.json() : null;
+    setLoading(false);
+
+    router.replace(session?.user?.role === "ADMIN" ? "/admin" : "/dashboard");
     router.refresh();
   }
 
