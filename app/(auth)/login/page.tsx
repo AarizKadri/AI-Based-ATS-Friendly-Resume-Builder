@@ -15,14 +15,25 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    const res = await signIn("credentials", { email, password, redirect: false });
-    setLoading(false);
+
+    const res = await signIn("credentials", {
+      email,
+      password,
+      redirect: false,
+    });
 
     if (res?.error) {
+      setLoading(false);
       toast.error(res.error);
       return;
     }
-    router.push("/dashboard");
+
+    // Resolve the destination from the database-backed session role.
+    const sessionRes = await fetch("/api/auth/session", { cache: "no-store" });
+    const session = sessionRes.ok ? await sessionRes.json() : null;
+    setLoading(false);
+
+    router.replace(session?.user?.role === "ADMIN" ? "/admin" : "/dashboard");
     router.refresh();
   }
 
